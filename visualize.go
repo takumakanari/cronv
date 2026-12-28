@@ -50,10 +50,11 @@ type Exec struct {
 
 func (r *Record) iter() <-chan *Exec {
 	ch := make(chan *Exec)
-	eneTime := r.startTime.Add(time.Duration(r.durationMinutes) * time.Minute)
+	endTime := r.startTime.Add(time.Duration(r.durationMinutes) * time.Minute)
 	next := r.expr.Next(r.startTime)
 	go func() {
-		for next.Equal(eneTime) || eneTime.After(next) {
+		// Next returns the zero time when the schedule has no future match.
+		for !next.IsZero() && !next.After(endTime) {
 			ch <- &Exec{
 				Start: next,
 				End:   next.Add(time.Duration(1) * time.Minute),
